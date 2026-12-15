@@ -1,2 +1,3 @@
 # Secure-School-Login
-Web Security 
+Web Security using LDAP protocol
+
