@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}User Dashboard | LDAP Auth Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">User Dashboard</h1>
+        <p class="text-muted mb-0">
+            Thông tin tài khoản và phiên đăng nhập của bạn.
+        </p>
+    </div>
+    <span class="badge {% if user.role == 'admin' %}role-badge-admin{% else %}role-badge-user{% endif %} fs-6 px-3 py-2">
+        Quyền: {{ user.role | upper }}
+    </span>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card card-clean shadow-sm">
+            <div class="card-header bg-white fw-semibold py-3">
+                Hồ sơ người dùng
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Tên đăng nhập</dt>
+                    <dd class="col-sm-8 fw-semibold">{{ user.username }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Tên hiển thị</dt>
+                    <dd class="col-sm-8">{{ user.display_name }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Email</dt>
+                    <dd class="col-sm-8">{{ user.email or 'Chưa cập nhật' }}</dd>
+
+                    <dt class="col-sm-4 text-muted">Distinguished Name (DN)</dt>
+                    <dd class="col-sm-8"><code class="dn-code">{{ user.dn }}</code></dd>
+
+                    <dt class="col-sm-4 text-muted">Vai trò hệ thống</dt>
+                    <dd class="col-sm-8">
+                        <span class="badge {% if user.role == 'admin' %}role-badge-admin{% else %}role-badge-user{% endif %}">
+                            {{ user.role | upper }}
+                        </span>
+                    </dd>
+
+                    <dt class="col-sm-4 text-muted">Nhóm LDAP tham gia</dt>
+                    <dd class="col-sm-8 mb-0">
+                        {% if user.groups %}
+                        <ul class="list-unstyled mb-0">
+                            {% for grp in user.groups %}
+                            <li><code class="dn-code">{{ grp }}</code></li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <span class="text-muted">Không thuộc nhóm nào</span>
+                        {% endif %}
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card card-clean shadow-sm">
+            <div class="card-header bg-white fw-semibold py-3">
+                Kiểm tra phân quyền (RBAC)
+            </div>
+            <div class="card-body">
+                <p class="small text-muted">
+                    Trang quản trị <code>/admin</code> chỉ cho phép tài khoản thuộc nhóm Admin truy cập.
+                </p>
+                <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-primary w-100">
+                    {% if user.role == 'admin' %}
+                        Mở trang Admin Dashboard
+                    {% else %}
+                        Thử truy cập /admin (sẽ báo 403)
+                    {% endif %}
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
