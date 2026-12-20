@@ -1,0 +1,44 @@
+# Du lieu mau cho OpenLDAP (dc=demo,dc=local) - khop voi nhanh feat/flask-ldap-auth
+
+dn: ou=users,dc=demo,dc=local
+objectClass: organizationalUnit
+ou: users
+
+dn: ou=groups,dc=demo,dc=local
+objectClass: organizationalUnit
+ou: groups
+
+dn: uid=admin,ou=users,dc=demo,dc=local
+objectClass: inetOrgPerson
+objectClass: posixAccount
+objectClass: top
+uid: admin
+cn: System Administrator
+sn: Administrator
+displayName: System Administrator
+mail: admin@demo.local
+uidNumber: 10001
+gidNumber: 10001
+homeDirectory: /home/admin
+userPassword: admin123
+
+dn: uid=user,ou=users,dc=demo,dc=local
+objectClass: inetOrgPerson
+objectClass: posixAccount
+objectClass: top
+uid: user
+cn: Regular User
+sn: User
+displayName: Regular User
+mail: user@demo.local
+uidNumber: 10002
+gidNumber: 10002
+homeDirectory: /home/user
+userPassword: user123
+
+dn: cn=admins,ou=groups,dc=demo,dc=local
+objectClass: groupOfNames
+objectClass: top
+cn: admins
+description: Nhom quan tri vien he thong
+member: uid=admin,ou=users,dc=demo,dc=local

@@ -1,0 +1,3 @@
+# Không đẩy khóa bí mật (.key) và chứng chỉ tự sinh lên GitHub
+ldap-tls/certs/*
+!ldap-tls/certs/.gitkeep

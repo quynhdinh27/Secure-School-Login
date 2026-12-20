@@ -1,0 +1,30 @@
+services:
+  openldap:
+    image: osixia/openldap:1.5.0
+    container_name: openldap-tls
+    hostname: ldap.demo.local
+    ports:
+      - "389:389"   # Cong 389: LDAP thuong (khong ma hoa) va StartTLS
+      - "636:636"   # Cong 636: LDAPS (ma hoa TLS ngay tu dau)
+    environment:
+      # Cau hinh cay thu muc khop voi Flask app (dc=demo,dc=local)
+      LDAP_ORGANISATION: "Demo School"
+      LDAP_DOMAIN: "demo.local"
+      LDAP_ADMIN_PASSWORD: "admin123"
+
+      # Cau hinh bat TLS voi bo chung chi vua tao bang OpenSSL
+      LDAP_TLS: "true"
+      LDAP_TLS_CRT_FILENAME: "ldap.crt"
+      LDAP_TLS_KEY_FILENAME: "ldap.key"
+      LDAP_TLS_CA_CRT_FILENAME: "ca.crt"
+      LDAP_TLS_VERIFY_CLIENT: "never"
+
+      # De "false" de demo duoc CA 2 truong hop (khong TLS va co TLS) tren Wireshark.
+      # Khi trien khai thuc te muon bat buoc 100% TLS thi doi thanh "true".
+      LDAP_TLS_ENFORCE: "false"
+    volumes:
+      # Gan thu muc chua ca.crt, ldap.crt, ldap.key vao container
+      - ./certs:/container/service/slapd/assets/certs
+      # Tu dong nap du lieu mau (users, groups) khi khoi tao lan dau
+      - ./sample_data.ldif:/container/service/slapd/assets/config/bootstrap/ldif/custom/50-sample.ldif
+    command: ["--copy-service"]
