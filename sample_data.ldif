@@ -1,0 +1,61 @@
+# File LDIF mẫu tham khảo cho OpenLDAP (dc=demo,dc=local)
+# Import ví dụ:
+#   ldapadd -x -D "cn=admin,dc=demo,dc=local" -W -f sample_data.ldif
+# Lưu ý: Đổi userPassword sang hash SSHA (slappasswd) khi dùng thật.
+
+# 1. Tổ chức (OU) cho Users
+dn: ou=users,dc=demo,dc=local
+objectClass: organizationalUnit
+ou: users
+
+# 2. Tổ chức (OU) cho Groups
+dn: ou=groups,dc=demo,dc=local
+objectClass: organizationalUnit
+ou: groups
+
+# 3. Tài khoản Admin mẫu
+dn: uid=admin,ou=users,dc=demo,dc=local
+objectClass: inetOrgPerson
+objectClass: posixAccount
+objectClass: top
+uid: admin
+cn: System Administrator
+sn: Administrator
+displayName: System Administrator
+mail: admin@demo.local
+uidNumber: 10001
+gidNumber: 10001
+homeDirectory: /home/admin
+userPassword: admin123
+
+# 4. Tài khoản User thường mẫu
+dn: uid=user,ou=users,dc=demo,dc=local
+objectClass: inetOrgPerson
+objectClass: posixAccount
+objectClass: top
+uid: user
+cn: Regular User
+sn: User
+displayName: Regular User
+mail: user@demo.local
+uidNumber: 10002
+gidNumber: 10002
+homeDirectory: /home/user
+userPassword: user123
+
+# 5. Nhóm Admins (kiểu groupOfNames - mặc định)
+dn: cn=admins,ou=groups,dc=demo,dc=local
+objectClass: groupOfNames
+objectClass: top
+cn: admins
+description: Nhom quan tri vien he thong
+member: uid=admin,ou=users,dc=demo,dc=local
+
+# --- Ghi chú nếu server dùng posixGroup ---
+# Nếu muốn dùng LDAP_GROUP_TYPE=posixGroup, thay entry nhóm admins ở trên bằng:
+# dn: cn=admins,ou=groups,dc=demo,dc=local
+# objectClass: posixGroup
+# objectClass: top
+# cn: admins
+# gidNumber: 5000
+# memberUid: admin
