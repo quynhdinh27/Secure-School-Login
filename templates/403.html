@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}403 - Không có quyền truy cập{% endblock %}
+
+{% block content %}
+<div class="card card-clean shadow-sm mx-auto text-center p-4" style="max-width: 520px; margin-top: 3rem;">
+    <div class="card-body">
+        <div class="display-4 fw-bold text-danger mb-2">403</div>
+        <h1 class="h4 fw-bold mb-2">Không có quyền truy cập</h1>
+        <p class="text-muted mb-4">
+            Tài khoản của bạn không có đủ quyền để xem trang này.
+            Vui lòng liên hệ quản trị viên nếu bạn cần được cấp quyền.
+        </p>
+        <div class="d-flex justify-content-center gap-2">
+            {% if current_user %}
+            <a href="{{ url_for('user_dashboard') }}" class="btn btn-primary">
+                Quay về User Dashboard
+            </a>
+            {% else %}
+            <a href="{{ url_for('login') }}" class="btn btn-primary">
+                Đi tới trang đăng nhập
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

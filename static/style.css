@@ -1,0 +1,41 @@
+/* CSS tối giản bổ sung cho Bootstrap 5 */
+
+body {
+    background-color: #f4f6f9;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1;
+}
+
+.login-card {
+    max-width: 440px;
+    margin: 3rem auto;
+    border: none;
+    border-radius: 0.75rem;
+}
+
+.card-clean {
+    border: none;
+    border-radius: 0.75rem;
+}
+
+.dn-code {
+    font-size: 0.85rem;
+    word-break: break-all;
+}
+
+.role-badge-admin {
+    background-color: #dc3545;
+}
+
+.role-badge-user {
+    background-color: #0d6efd;
+}
+
+.footer-note {
+    font-size: 0.85rem;
+}

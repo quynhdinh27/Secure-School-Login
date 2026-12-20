@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard | LDAP Auth Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Admin Dashboard</h1>
+        <p class="text-muted mb-0">
+            Khu vực quản trị dành riêng cho thành viên nhóm Admin.
+        </p>
+    </div>
+    <span class="badge role-badge-admin fs-6 px-3 py-2">Quyền: ADMIN</span>
+</div>
+
+<!-- Thẻ thống kê nhanh -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card card-clean shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Chế độ xác thực</div>
+                <div class="h5 fw-bold mt-1 mb-0">{{ ldap_summary.auth_mode | upper }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-clean shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">LDAP Server</div>
+                <div class="h6 fw-bold mt-1 mb-0">{{ ldap_summary.host }}:{{ ldap_summary.port }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-clean shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Tổng số Users</div>
+                <div class="h5 fw-bold mt-1 mb-0">{{ users | length }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-clean shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Tổng số Groups</div>
+                <div class="h5 fw-bold mt-1 mb-0">{{ groups | length }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if directory_error %}
+<div class="alert alert-warning" role="alert">
+    <strong>Lưu ý thư mục LDAP:</strong> {{ directory_error }}
+</div>
+{% endif %}
+
+<!-- Danh sách người dùng -->
+<div class="card card-clean shadow-sm mb-4">
+    <div class="card-header bg-white fw-semibold py-3">
+        Danh sách tài khoản (Users)
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Username</th>
+                    <th>Tên hiển thị</th>
+                    <th>Email</th>
+                    <th>Distinguished Name (DN)</th>
+                    <th>Vai trò</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td class="fw-semibold">{{ u.username }}</td>
+                    <td>{{ u.display_name }}</td>
+                    <td>{{ u.email or '—' }}</td>
+                    <td><code class="dn-code">{{ u.dn }}</code></td>
+                    <td>
+                        <span class="badge {% if u.role == 'admin' %}role-badge-admin{% else %}role-badge-user{% endif %}">
+                            {{ u.role | upper }}
+                        </span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-3">
+                        Không có dữ liệu người dùng.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Danh sách nhóm -->
+<div class="card card-clean shadow-sm mb-4">
+    <div class="card-header bg-white fw-semibold py-3">
+        Danh sách nhóm (Groups)
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Tên nhóm (CN)</th>
+                    <th>Group DN</th>
+                    <th>Kiểu nhóm</th>
+                    <th>Thành viên</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for g in groups %}
+                <tr>
+                    <td class="fw-semibold">{{ g.cn }}</td>
+                    <td><code class="dn-code">{{ g.dn }}</code></td>
+                    <td><span class="badge bg-secondary">{{ g.type }}</span></td>
+                    <td>
+                        {% if g.members %}
+                        <ul class="list-unstyled mb-0 small">
+                            {% for member in g.members %}
+                            <li><code class="dn-code">{{ member }}</code></li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <span class="text-muted small">Chưa có thành viên</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" class="text-center text-muted py-3">
+                        Không có dữ liệu nhóm.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Thông tin cấu hình LDAP hiện tại -->
+<div class="card card-clean shadow-sm">
+    <div class="card-header bg-white fw-semibold py-3">
+        Thông số cấu hình LDAP hiện tại (chỉ đọc)
+    </div>
+    <div class="card-body">
+        <dl class="row mb-0 small">
+            <dt class="col-sm-3 text-muted">Base DN</dt>
+            <dd class="col-sm-9"><code>{{ ldap_summary.base_dn }}</code></dd>
+
+            <dt class="col-sm-3 text-muted">User OU</dt>
+            <dd class="col-sm-9"><code>{{ ldap_summary.user_ou }}</code></dd>
+
+            <dt class="col-sm-3 text-muted">Group OU</dt>
+            <dd class="col-sm-9"><code>{{ ldap_summary.group_ou }}</code></dd>
+
+            <dt class="col-sm-3 text-muted">Admin Group DN</dt>
+            <dd class="col-sm-9"><code>{{ ldap_summary.admin_group_dn }}</code></dd>
+
+            <dt class="col-sm-3 text-muted">Login Attr / Group Type</dt>
+            <dd class="col-sm-9">
+                <code>{{ ldap_summary.login_attr }}</code> /
+                <code>{{ ldap_summary.group_type }}</code>
+            </dd>
+
+            <dt class="col-sm-3 text-muted">Bước 1 Search Bind</dt>
+            <dd class="col-sm-9 mb-0">{{ ldap_summary.bind_mode }}</dd>
+        </dl>
+    </div>
+</div>
+{% endblock %}
