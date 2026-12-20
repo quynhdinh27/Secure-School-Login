@@ -1,0 +1,28 @@
+# File cấu hình SAN (Subject Alternative Name) cho chứng chỉ LDAP Server.
+# SAN giúp trình duyệt / Python chấp nhận chứng chỉ khi kết nối bằng
+# localhost, 127.0.0.1, openldap hoặc ldap.demo.local.
+
+[req]
+distinguished_name = req_distinguished_name
+req_extensions     = v3_req
+prompt             = no
+
+[req_distinguished_name]
+C  = VN
+ST = Hanoi
+L  = Hanoi
+O  = Demo School
+OU = IT Security
+CN = ldap.demo.local
+
+[v3_req]
+basicConstraints = CA:FALSE
+keyUsage         = digitalSignature, keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName   = @alt_names
+
+[alt_names]
+DNS.1 = ldap.demo.local
+DNS.2 = openldap
+DNS.3 = localhost
+IP.1  = 127.0.0.1
