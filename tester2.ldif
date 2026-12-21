@@ -1,0 +1,4 @@
+dn: uid=user1,ou=people,dc=example,dc=com
+changetype: modify
+replace: description
+description: Modified by users group

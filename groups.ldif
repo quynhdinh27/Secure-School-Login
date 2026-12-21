@@ -1,0 +1,15 @@
+
+dn: cn=admins,ou=groups,dc=example,dc=com
+objectClass: top
+objectClass: groupOfNames
+cn: admins
+description: Administrator Group
+member: uid=admin,ou=people,dc=example,dc=com
+
+dn: cn=users,ou=groups,dc=example,dc=com
+objectClass: top
+objectClass: groupOfNames
+cn: users
+description: Normal User Group
+member: uid=user1,ou=people,dc=example,dc=com
+member: uid=user2,ou=people,dc=example,dc=com

@@ -1,0 +1,22 @@
+
+services:
+  openldap:
+    image: osixia/openldap:1.5.0
+    container_name: openldap
+    hostname: ldap.example.com
+    restart: unless-stopped
+
+    environment:
+      LDAP_ORGANISATION: "Example Company"
+      LDAP_DOMAIN: "example.com"
+      LDAP_ADMIN_PASSWORD: "LabAdmin@2026"
+      LDAP_CONFIG_PASSWORD: "LabConfig@2026"
+      LDAP_READONLY_USER: "false"
+
+    ports:
+      - "389:389"
+      - "636:636"
+
+    volumes:
+      - ./ldap-data:/var/lib/ldap
+      - ./ldap-config:/etc/ldap/slapd.d

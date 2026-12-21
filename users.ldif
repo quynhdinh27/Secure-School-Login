@@ -1,0 +1,33 @@
+
+dn: uid=admin,ou=people,dc=example,dc=com
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+uid: admin
+cn: Admin Account
+sn: Admin
+mail: admin@123.com
+userPassword: Admin123
+
+dn: uid=user1,ou=people,dc=example,dc=com
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+uid: user1
+cn: Nguyen Tung Son
+sn: A
+mail: user1@example.com
+userPassword: User123
+
+dn: uid=user2,ou=people,dc=example,dc=com
+objectClass: top
+objectClass: person
+objectClass: organizationalPerson
+objectClass: inetOrgPerson
+uid: user2
+cn: Nguyen Dinh Son
+sn: B
+mail: user2@example.com
+userPassword: User1234

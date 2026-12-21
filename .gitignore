@@ -1,0 +1,4 @@
+ldap-data/
+ldap-config/
+.env
+*.log
