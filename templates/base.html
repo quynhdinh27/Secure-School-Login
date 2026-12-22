@@ -18,9 +18,17 @@
             <a class="navbar-brand fw-semibold" href="{{ url_for('index') }}">
                 LDAP Auth Portal
             </a>
-            <span class="badge {% if auth_mode == 'mock' %}bg-warning text-dark{% else %}bg-success{% endif %} me-auto">
-                MODE: {{ auth_mode | upper }}
-            </span>
+            <div class="d-flex align-items-center gap-2 me-auto">
+                <span class="badge {% if auth_mode == 'mock' %}bg-warning text-dark{% else %}bg-success{% endif %}">
+                    MODE: {{ auth_mode | upper }}
+                </span>
+                <span
+                    class="badge {% if ldap_tls_mode == 'LDAPS' %}bg-success{% elif ldap_tls_mode == 'STARTTLS' %}bg-info text-dark{% else %}bg-secondary{% endif %}"
+                    title="Chế độ mã hóa kết nối LDAP (validate={{ ldap_tls_validate }})"
+                >
+                    TLS: {{ ldap_tls_mode }}
+                </span>
+            </div>
 
             {% if current_user %}
             <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -65,7 +73,7 @@
 
     <footer class="py-3 bg-white border-top text-center text-muted footer-note">
         <div class="container">
-            Flask + OpenLDAP (ldap3) &middot; Giai đoạn 1 (Plain LDAP / Mock)
+            Flask + OpenLDAP (ldap3) &middot; Giai đoạn 2 (TLS: {{ ldap_tls_mode }})
         </div>
     </footer>
 

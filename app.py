@@ -1,4 +1,4 @@
-"""Ứng dụng web Flask xác thực người dùng qua OpenLDAP (Giai đoạn 1 - chưa TLS)."""
+"""Ứng dụng web Flask xác thực người dùng qua OpenLDAP (Giai đoạn 2 - hỗ trợ TLS)."""
 
 from __future__ import annotations
 
@@ -42,17 +42,46 @@ def _dashboard_url_for_role(role: str) -> str:
     return url_for("user_dashboard")
 
 
+def _log_startup_warnings() -> None:
+    """In cảnh báo bảo mật rõ ràng ra console khi cấu hình không an toàn đang bật."""
+    if Config.AUTH_MODE == "mock":
+        logger.warning(
+            "[CẢNH BÁO BẢO MẬT] AUTH_MODE=mock đang bật! "
+            "Ứng dụng đang dùng tài khoản giả lập, KHÔNG xác thực với OpenLDAP thật."
+        )
+
+    if not Config.LDAP_TLS_VALIDATE:
+        logger.warning(
+            "[CẢNH BÁO BẢO MẬT] LDAP_TLS_VALIDATE=false đang bật! "
+            "Bỏ qua xác thực chứng chỉ TLS — chỉ dùng để debug tạm, KHÔNG dùng trong thực tế."
+        )
+
+    if Config.LDAP_TLS_MODE not in Config.VALID_TLS_MODES:
+        logger.warning(
+            "[CẢNH BÁO CẤU HÌNH] LDAP_TLS_MODE='%s' không hợp lệ! Chỉ hỗ trợ: %s.",
+            Config.LDAP_TLS_MODE,
+            ", ".join(Config.VALID_TLS_MODES),
+        )
+    elif Config.AUTH_MODE != "mock" and Config.LDAP_TLS_MODE == "NONE":
+        logger.warning(
+            "[CẢNH BÁO BẢO MẬT] LDAP_TLS_MODE=NONE: Kết nối tới OpenLDAP hiện KHÔNG mã hóa (plaintext)."
+        )
+
+
 def create_app() -> Flask:
     """Khởi tạo và cấu hình Flask application."""
     app = Flask(__name__)
     app.config.from_object(Config)
+    _log_startup_warnings()
 
     @app.context_processor
     def inject_globals():
-        """Đưa thông tin phiên đăng nhập và AUTH_MODE vào tất cả template."""
+        """Đưa thông tin phiên đăng nhập, AUTH_MODE và trạng thái TLS vào tất cả template."""
         return {
             "current_user": session.get("user"),
             "auth_mode": Config.AUTH_MODE,
+            "ldap_tls_mode": Config.LDAP_TLS_MODE,
+            "ldap_tls_validate": Config.LDAP_TLS_VALIDATE,
         }
 
     @app.route("/")
@@ -123,6 +152,9 @@ def create_app() -> Flask:
             "admin_group_dn": Config.LDAP_ADMIN_GROUP_DN,
             "group_type": Config.LDAP_GROUP_TYPE,
             "bind_mode": "Service Account" if Config.LDAP_BIND_DN else "Anonymous Search",
+            "tls_mode": Config.LDAP_TLS_MODE,
+            "tls_ca_cert": Config.LDAP_TLS_CA_CERT,
+            "tls_validate": Config.LDAP_TLS_VALIDATE,
         }
         return render_template(
             "admin_dashboard.html",
@@ -151,9 +183,11 @@ app = create_app()
 
 if __name__ == "__main__":
     logger.info(
-        "Khởi động Flask LDAP Portal | AUTH_MODE=%s | LDAP=%s:%s",
+        "Khởi động Flask LDAP Portal | AUTH_MODE=%s | LDAP=%s:%s | TLS=%s (validate=%s)",
         Config.AUTH_MODE,
         Config.LDAP_HOST,
         Config.LDAP_PORT,
+        Config.LDAP_TLS_MODE,
+        Config.LDAP_TLS_VALIDATE,
     )
     app.run(host="127.0.0.1", port=5000, debug=True)

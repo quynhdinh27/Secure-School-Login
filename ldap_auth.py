@@ -4,13 +4,29 @@ from __future__ import annotations
 
 import hmac
 import logging
+import os
+import ssl
 from typing import Any
 
-from ldap3 import ANONYMOUS, BASE, NONE, SIMPLE, SUBTREE, Connection, Server
+from ldap3 import (
+    ANONYMOUS,
+    AUTO_BIND_NO_TLS,
+    AUTO_BIND_TLS_BEFORE_BIND,
+    BASE,
+    NONE,
+    SIMPLE,
+    SUBTREE,
+    Connection,
+    Server,
+    Tls,
+)
 from ldap3.core.exceptions import (
     LDAPBindError,
+    LDAPCertificateError,
     LDAPException,
     LDAPSocketOpenError,
+    LDAPSSLConfigurationError,
+    LDAPStartTLSError,
 )
 from ldap3.utils.conv import escape_filter_chars
 from ldap3.utils.dn import parse_dn
@@ -22,6 +38,9 @@ logger = logging.getLogger(__name__)
 # Thông báo lỗi chung trả ra UI để không lộ tài khoản có tồn tại hay không
 GENERIC_AUTH_ERROR = "Sai tài khoản hoặc mật khẩu."
 LDAP_CONN_ERROR = "Không thể kết nối đến máy chủ LDAP. Vui lòng thử lại sau."
+LDAP_TLS_ERROR = (
+    "Lỗi kết nối bảo mật TLS tới máy chủ LDAP. Vui lòng kiểm tra cấu hình TLS/chứng chỉ."
+)
 
 # Dữ liệu giả lập cho chế độ AUTH_MODE=mock
 _MOCK_USERS: dict[str, dict[str, Any]] = {
@@ -88,15 +107,207 @@ def _first_attr(entry: Any, attr_name: str, default: str = "") -> str:
     return str(raw)
 
 
+def _get_tls_mode() -> str:
+    """Lấy và kiểm tra tính hợp lệ của LDAP_TLS_MODE (NONE | STARTTLS | LDAPS)."""
+    mode = (Config.LDAP_TLS_MODE or "NONE").strip().upper()
+    if mode not in Config.VALID_TLS_MODES:
+        raise LDAPSSLConfigurationError(
+            f"Giá trị LDAP_TLS_MODE='{mode}' không hợp lệ. "
+            f"Chỉ hỗ trợ: {', '.join(Config.VALID_TLS_MODES)}."
+        )
+    return mode
+
+
+def _build_tls_config() -> Tls:
+    """
+    Khởi tạo cấu hình ldap3.Tls dùng ssl.PROTOCOL_TLS_CLIENT.
+    - LDAP_TLS_VALIDATE=true: bắt buộc xác thực chứng chỉ (CERT_REQUIRED) bằng file CA.
+    - LDAP_TLS_VALIDATE=false: bỏ qua xác thực chứng chỉ (CERT_NONE, chỉ dùng debug tạm).
+    """
+    ca_cert_path = Config.LDAP_TLS_CA_CERT
+    if Config.LDAP_TLS_VALIDATE:
+        if not ca_cert_path or not os.path.isfile(ca_cert_path):
+            raise FileNotFoundError(
+                f"Không tìm thấy file CA certificate tại '{ca_cert_path}'."
+            )
+        return Tls(
+            validate=ssl.CERT_REQUIRED,
+            version=ssl.PROTOCOL_TLS_CLIENT,
+            ca_certs_file=ca_cert_path,
+        )
+
+    # Chế độ debug tạm (LDAP_TLS_VALIDATE=false): không chặn nếu file CA chưa tồn tại
+    effective_ca = ca_cert_path if (ca_cert_path and os.path.isfile(ca_cert_path)) else None
+    return Tls(
+        validate=ssl.CERT_NONE,
+        version=ssl.PROTOCOL_TLS_CLIENT,
+        ca_certs_file=effective_ca,
+    )
+
+
 def _create_ldap_server() -> Server:
-    """Khởi tạo đối tượng LDAP Server (Giai đoạn 1: LDAP thường, chưa TLS)."""
+    """
+    Khởi tạo đối tượng LDAP Server theo LDAP_TLS_MODE:
+      - NONE:     port 389 (LDAP_PORT), không mã hóa.
+      - STARTTLS: port 389 (LDAP_PORT), nâng cấp TLS trước khi bind.
+      - LDAPS:    port 636 (LDAP_PORT), bọc SSL/TLS ngay khi mở socket.
+    """
+    tls_mode = _get_tls_mode()
+
+    if tls_mode == "NONE":
+        return Server(
+            host=Config.LDAP_HOST,
+            port=Config.LDAP_PORT,
+            use_ssl=False,
+            get_info=NONE,
+            connect_timeout=Config.LDAP_CONNECT_TIMEOUT,
+        )
+
+    tls_config = _build_tls_config()
+
+    if tls_mode == "LDAPS":
+        return Server(
+            host=Config.LDAP_HOST,
+            port=Config.LDAP_PORT,
+            use_ssl=True,
+            tls=tls_config,
+            get_info=NONE,
+            connect_timeout=Config.LDAP_CONNECT_TIMEOUT,
+        )
+
+    # STARTTLS: mở kết nối thường trên LDAP_PORT rồi nâng cấp TLS trước khi bind
     return Server(
         host=Config.LDAP_HOST,
         port=Config.LDAP_PORT,
         use_ssl=False,
+        tls=tls_config,
         get_info=NONE,
         connect_timeout=Config.LDAP_CONNECT_TIMEOUT,
     )
+
+
+def _get_auto_bind_mode() -> str:
+    """
+    Trả về chế độ auto_bind tương ứng với LDAP_TLS_MODE.
+    Với STARTTLS: bắt buộc AUTO_BIND_TLS_BEFORE_BIND để nâng cấp TLS trước khi gửi thông tin bind.
+    """
+    if _get_tls_mode() == "STARTTLS":
+        return AUTO_BIND_TLS_BEFORE_BIND
+    return AUTO_BIND_NO_TLS
+
+
+def _open_ldap_connection(server: Server, **kwargs: Any) -> Connection:
+    """Mở kết nối LDAP nhất quán theo chế độ TLS hiện tại."""
+    return Connection(
+        server,
+        auto_bind=_get_auto_bind_mode(),
+        raise_exceptions=True,
+        **kwargs,
+    )
+
+
+def _extract_error_chain_text(exc: BaseException) -> str:
+    """Gom thông điệp từ exception và nguyên nhân gốc (__cause__/__context__) để phân loại lỗi."""
+    parts: list[str] = []
+    cur: BaseException | None = exc
+    seen: set[int] = set()
+    while cur is not None and id(cur) not in seen:
+        seen.add(id(cur))
+        parts.append(f"{type(cur).__name__}: {cur}")
+        cur = cur.__cause__ or cur.__context__
+    return " | ".join(parts)
+
+
+def _log_tls_or_connection_error(exc: Exception, stage: str) -> str:
+    """
+    Phân loại và ghi log rõ ràng lỗi TLS/kết nối ra console để phân biệt:
+      1. Sai / thiếu file CA hoặc chứng chỉ không được CA tin cậy
+      2. Sai hostname / thiếu SAN (hostname mismatch)
+      3. Sai port hoặc server chưa bật TLS/STARTTLS
+    Trả về thông báo lỗi an toàn để hiển thị trên UI.
+    """
+    tls_mode = (Config.LDAP_TLS_MODE or "NONE").strip().upper()
+    detail = _extract_error_chain_text(exc)
+    detail_lower = detail.lower()
+
+    # 1. Sai hostname / thiếu SAN (hostname mismatch)
+    if (
+        isinstance(exc, (LDAPCertificateError, ssl.CertificateError))
+        or "hostname mismatch" in detail_lower
+        or "ip address mismatch" in detail_lower
+        or "doesn't match" in detail_lower
+        or "does not match" in detail_lower
+        or "hostname '" in detail_lower
+    ):
+        logger.error(
+            "[LDAP TLS][%s] Lỗi xác thực hostname (hostname mismatch / thiếu SAN): "
+            "LDAP_HOST='%s' không khớp với CN/SAN trong chứng chỉ server (TLS=%s, port=%s). "
+            "Chi tiết: %s",
+            stage,
+            Config.LDAP_HOST,
+            tls_mode,
+            Config.LDAP_PORT,
+            detail,
+        )
+        return LDAP_TLS_ERROR
+
+    # 2. Sai / thiếu file CA hoặc lỗi xác thực chuỗi chứng chỉ
+    if (
+        isinstance(exc, (FileNotFoundError, LDAPSSLConfigurationError, ssl.SSLCertVerificationError))
+        or "certificate_verify_failed" in detail_lower
+        or "certificate verify failed" in detail_lower
+        or "unable to get local issuer certificate" in detail_lower
+        or "self-signed certificate" in detail_lower
+        or "self signed certificate" in detail_lower
+        or "no such file" in detail_lower
+        or "ca_certs" in detail_lower
+    ):
+        logger.error(
+            "[LDAP TLS][%s] Lỗi file CA hoặc xác thực chứng chỉ: "
+            "Kiểm tra đường dẫn LDAP_TLS_CA_CERT='%s' và đảm bảo chứng chỉ server được ký bởi CA này "
+            "(TLS=%s, host=%s:%s). Chi tiết: %s",
+            stage,
+            Config.LDAP_TLS_CA_CERT,
+            tls_mode,
+            Config.LDAP_HOST,
+            Config.LDAP_PORT,
+            detail,
+        )
+        return LDAP_TLS_ERROR
+
+    # 3. Sai port / server chưa bật TLS / lỗi bắt tay STARTTLS hoặc SSL
+    if (
+        isinstance(exc, (LDAPStartTLSError, ssl.SSLError))
+        or "wrong version number" in detail_lower
+        or "unknown protocol" in detail_lower
+        or "ssl wrapping error" in detail_lower
+        or "starttls" in detail_lower
+        or "eof occurred in violation of protocol" in detail_lower
+    ):
+        logger.error(
+            "[LDAP TLS][%s] Lỗi bắt tay TLS (sai port hoặc server chưa bật %s): "
+            "Không thể thiết lập %s tới %s:%s (kiểm tra LDAP_PORT: 389 cho STARTTLS, 636 cho LDAPS). "
+            "Chi tiết: %s",
+            stage,
+            tls_mode,
+            tls_mode,
+            Config.LDAP_HOST,
+            Config.LDAP_PORT,
+            detail,
+        )
+        return LDAP_TLS_ERROR
+
+    # 4. Lỗi mở socket nói chung (sai host/port, server chưa chạy, firewall)
+    logger.error(
+        "[LDAP][%s] Không thể kết nối tới %s:%s (TLS=%s) — kiểm tra server đã chạy và đúng port chưa. "
+        "Chi tiết: %s",
+        stage,
+        Config.LDAP_HOST,
+        Config.LDAP_PORT,
+        tls_mode,
+        detail,
+    )
+    return LDAP_CONN_ERROR
 
 
 def _service_connection_kwargs() -> dict[str, Any]:
@@ -216,8 +427,6 @@ def _authenticate_ldap(username: str, password: str) -> dict[str, Any]:
       Bước 1: Bind bằng service account (hoặc anonymous) để tìm DN đầy đủ của user.
       Bước 2: Re-bind bằng chính DN vừa tìm được và mật khẩu người dùng nhập.
     """
-    server = _create_ldap_server()
-
     # Escape input trước khi ghép vào search filter để chống LDAP Injection
     safe_username = escape_filter_chars(username)
     search_filter = f"({Config.LDAP_LOGIN_ATTR}={safe_username})"
@@ -228,13 +437,9 @@ def _authenticate_ldap(username: str, password: str) -> dict[str, Any]:
 
     # --- BƯỚC 1: Tìm DN đầy đủ của user trong LDAP_USER_OU ---
     try:
+        server = _create_ldap_server()
         bind_kwargs = _service_connection_kwargs()
-        with Connection(
-            server,
-            auto_bind=True,
-            raise_exceptions=True,
-            **bind_kwargs,
-        ) as search_conn:
+        with _open_ldap_connection(server, **bind_kwargs) as search_conn:
             search_conn.search(
                 search_base=Config.LDAP_USER_OU,
                 search_filter=search_filter,
@@ -268,14 +473,18 @@ def _authenticate_ldap(username: str, password: str) -> dict[str, Any]:
             )
             email = _first_attr(entry, "mail", "")
 
-    except LDAPSocketOpenError as exc:
-        logger.error(
-            "[LDAP] Không thể mở kết nối tới %s:%s - %s",
-            Config.LDAP_HOST,
-            Config.LDAP_PORT,
-            exc,
-        )
-        return {"success": False, "user": None, "error": LDAP_CONN_ERROR}
+    except (
+        FileNotFoundError,
+        LDAPStartTLSError,
+        LDAPCertificateError,
+        LDAPSSLConfigurationError,
+        LDAPSocketOpenError,
+        ssl.SSLCertVerificationError,
+        ssl.CertificateError,
+        ssl.SSLError,
+    ) as exc:
+        err_msg = _log_tls_or_connection_error(exc, stage="Bước 1 - Search User")
+        return {"success": False, "user": None, "error": err_msg}
     except LDAPBindError as exc:
         logger.error(
             "[LDAP] Lỗi bind bước 1 (service account / anonymous): %s", exc
@@ -287,23 +496,19 @@ def _authenticate_ldap(username: str, password: str) -> dict[str, Any]:
 
     # --- BƯỚC 2: Re-bind bằng DN của user + mật khẩu người dùng nhập ---
     try:
-        with Connection(
+        with _open_ldap_connection(
             server,
             user=user_dn,
             password=password,
             authentication=SIMPLE,
-            auto_bind=True,
-            raise_exceptions=True,
         ) as user_conn:
             # Nếu có service account riêng thì dùng để tra nhóm, ngược lại dùng chính kết nối user vừa bind
             if Config.LDAP_BIND_DN:
-                with Connection(
+                with _open_ldap_connection(
                     server,
                     user=Config.LDAP_BIND_DN,
                     password=Config.LDAP_BIND_PASSWORD,
                     authentication=SIMPLE,
-                    auto_bind=True,
-                    raise_exceptions=True,
                 ) as group_conn:
                     role, groups = _get_user_role_and_groups(
                         group_conn, user_dn, username
@@ -318,14 +523,18 @@ def _authenticate_ldap(username: str, password: str) -> dict[str, Any]:
             "[LDAP] Sai mật khẩu khi re-bind cho DN='%s': %s", user_dn, exc
         )
         return {"success": False, "user": None, "error": GENERIC_AUTH_ERROR}
-    except LDAPSocketOpenError as exc:
-        logger.error(
-            "[LDAP] Mất kết nối tới %s:%s trong bước re-bind: %s",
-            Config.LDAP_HOST,
-            Config.LDAP_PORT,
-            exc,
-        )
-        return {"success": False, "user": None, "error": LDAP_CONN_ERROR}
+    except (
+        FileNotFoundError,
+        LDAPStartTLSError,
+        LDAPCertificateError,
+        LDAPSSLConfigurationError,
+        LDAPSocketOpenError,
+        ssl.SSLCertVerificationError,
+        ssl.CertificateError,
+        ssl.SSLError,
+    ) as exc:
+        err_msg = _log_tls_or_connection_error(exc, stage="Bước 2 - User Re-bind")
+        return {"success": False, "user": None, "error": err_msg}
     except LDAPException as exc:
         logger.error("[LDAP] Lỗi LDAP trong bước xác thực/lấy role: %s", exc)
         return {"success": False, "user": None, "error": GENERIC_AUTH_ERROR}
@@ -384,16 +593,11 @@ def get_directory_overview() -> dict[str, Any]:
     # Nhánh LDAP thật
     users_list: list[dict[str, Any]] = []
     groups_list: list[dict[str, Any]] = []
-    server = _create_ldap_server()
 
     try:
+        server = _create_ldap_server()
         bind_kwargs = _service_connection_kwargs()
-        with Connection(
-            server,
-            auto_bind=True,
-            raise_exceptions=True,
-            **bind_kwargs,
-        ) as conn:
+        with _open_ldap_connection(server, **bind_kwargs) as conn:
             # Lấy danh sách group trước để suy ra admin members
             admin_members: set[str] = set()
             group_type = Config.LDAP_GROUP_TYPE.strip().lower()
@@ -461,9 +665,18 @@ def get_directory_overview() -> dict[str, Any]:
 
         return {"users": users_list, "groups": groups_list, "error": None}
 
-    except LDAPSocketOpenError as exc:
-        logger.error("[LDAP] Không thể kết nối để đọc danh sách thư mục: %s", exc)
-        return {"users": [], "groups": [], "error": LDAP_CONN_ERROR}
+    except (
+        FileNotFoundError,
+        LDAPStartTLSError,
+        LDAPCertificateError,
+        LDAPSSLConfigurationError,
+        LDAPSocketOpenError,
+        ssl.SSLCertVerificationError,
+        ssl.CertificateError,
+        ssl.SSLError,
+    ) as exc:
+        err_msg = _log_tls_or_connection_error(exc, stage="Admin Directory Overview")
+        return {"users": [], "groups": [], "error": err_msg}
     except LDAPException as exc:
         logger.warning("[LDAP] Không thể liệt kê user/group từ LDAP: %s", exc)
         return {

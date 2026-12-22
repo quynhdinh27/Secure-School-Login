@@ -25,7 +25,7 @@ def _parse_int(value: str | None, default: int) -> int:
 
 
 class Config:
-    """Cấu hình trung tâm cho Flask và OpenLDAP (Giai đoạn 1 - chưa TLS)."""
+    """Cấu hình trung tâm cho Flask và OpenLDAP (Giai đoạn 2 - hỗ trợ TLS)."""
 
     # Flask & Session
     SECRET_KEY: str = os.getenv("SECRET_KEY") or "dev-unsafe-secret-key-change-me"
@@ -38,11 +38,19 @@ class Config:
     # Chế độ xác thực: mặc định "ldap" nếu thiếu biến môi trường
     AUTH_MODE: str = (os.getenv("AUTH_MODE") or "ldap").strip().lower()
 
-    # Cấu hình kết nối OpenLDAP (chưa TLS)
+    # Cấu hình kết nối OpenLDAP
     LDAP_HOST: str = os.getenv("LDAP_HOST", "127.0.0.1").strip()
     LDAP_PORT: int = _parse_int(os.getenv("LDAP_PORT"), default=389)
     LDAP_CONNECT_TIMEOUT: int = _parse_int(
         os.getenv("LDAP_CONNECT_TIMEOUT"), default=5
+    )
+
+    # Cấu hình TLS cho kết nối LDAP: NONE | STARTTLS | LDAPS
+    VALID_TLS_MODES: tuple[str, ...] = ("NONE", "STARTTLS", "LDAPS")
+    LDAP_TLS_MODE: str = (os.getenv("LDAP_TLS_MODE") or "NONE").strip().upper()
+    LDAP_TLS_CA_CERT: str = os.getenv("LDAP_TLS_CA_CERT", "certs/ca.crt").strip()
+    LDAP_TLS_VALIDATE: bool = _parse_bool(
+        os.getenv("LDAP_TLS_VALIDATE"), default=True
     )
 
     # Cấu trúc cây thư mục LDAP

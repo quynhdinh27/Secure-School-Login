@@ -167,7 +167,14 @@
             </dd>
 
             <dt class="col-sm-3 text-muted">Bước 1 Search Bind</dt>
-            <dd class="col-sm-9 mb-0">{{ ldap_summary.bind_mode }}</dd>
+            <dd class="col-sm-9">{{ ldap_summary.bind_mode }}</dd>
+
+            <dt class="col-sm-3 text-muted">Chế độ TLS</dt>
+            <dd class="col-sm-9 mb-0">
+                <code>{{ ldap_summary.tls_mode }}</code>
+                (CA: <code>{{ ldap_summary.tls_ca_cert }}</code>,
+                Validate: <code>{{ 'true' if ldap_summary.tls_validate else 'false' }}</code>)
+            </dd>
         </dl>
     </div>
 </div>

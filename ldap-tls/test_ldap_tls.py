@@ -13,7 +13,7 @@ import ssl
 from ldap3 import Connection, Server, Tls, SIMPLE, SUBTREE
 
 # Thong tin ket noi co ban
-LDAP_HOST = "127.0.0.1"
+LDAP_HOST = "localhost"
 BASE_DN = "dc=demo,dc=local"
 TEST_USER_DN = "uid=admin,ou=users,dc=demo,dc=local"
 TEST_PASSWORD = "admin123"
