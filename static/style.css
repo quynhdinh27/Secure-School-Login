@@ -1,41 +1,497 @@
-/* CSS tối giản bổ sung cho Bootstrap 5 */
+/* ==========================================================================
+   Secure School Login — Lucian Labs-inspired Interactive UX/UI Design System
+   Features: Day-Night Dark Mode Toggle, Sliding Pill Tabs, Glass Cards
+   ========================================================================== */
+
+:root {
+    --bg-page: #f5f3ff;
+    --bg-gradient: radial-gradient(at 10% 10%, rgba(168, 85, 247, 0.22), transparent 45%),
+                   radial-gradient(at 88% 12%, rgba(14, 165, 233, 0.22), transparent 45%),
+                   radial-gradient(at 50% 90%, rgba(236, 72, 153, 0.16), transparent 50%);
+    --bg-surface: rgba(255, 255, 255, 0.84);
+    --bg-surface-solid: #ffffff;
+    --bg-subtle: rgba(245, 243, 255, 0.72);
+    --bg-nav: rgba(255, 255, 255, 0.78);
+    --border-color: rgba(124, 58, 237, 0.12);
+    --border-strong: rgba(124, 58, 237, 0.24);
+    --text-primary: #1e1b4b;
+    --text-secondary: #4338ca;
+    --text-muted: #64748b;
+    --accent: #7c3aed;
+    --accent-hover: #6d28d9;
+    --accent-soft: rgba(124, 58, 237, 0.12);
+    --success: #059669;
+    --success-soft: rgba(16, 185, 129, 0.14);
+    --danger: #e11d48;
+    --danger-soft: rgba(225, 29, 72, 0.12);
+    --warning: #d97706;
+    --warning-soft: rgba(245, 158, 11, 0.16);
+    --shadow-sm: 0 4px 14px rgba(109, 40, 217, 0.08);
+    --shadow-md: 0 16px 36px -8px rgba(109, 40, 217, 0.18);
+    --code-bg: rgba(124, 58, 237, 0.08);
+    --code-text: #5b21b6;
+    --tab-track: rgba(237, 233, 254, 0.9);
+    --tab-pill: linear-gradient(135deg, #7c3aed, #2563eb);
+    --tab-active-text: #ffffff;
+}
+
+[data-theme="dark"] {
+    --bg-page: #0c0a1d;
+    --bg-gradient: radial-gradient(at 14% 12%, rgba(168, 85, 247, 0.28), transparent 46%),
+                   radial-gradient(at 86% 14%, rgba(6, 182, 212, 0.24), transparent 46%),
+                   radial-gradient(at 52% 92%, rgba(236, 72, 153, 0.2), transparent 48%);
+    --bg-surface: rgba(20, 18, 43, 0.76);
+    --bg-surface-solid: #161333;
+    --bg-subtle: rgba(42, 36, 84, 0.55);
+    --bg-nav: rgba(15, 13, 35, 0.78);
+    --border-color: rgba(167, 139, 250, 0.18);
+    --border-strong: rgba(167, 139, 250, 0.34);
+    --text-primary: #f8fafc;
+    --text-secondary: #c4b5fd;
+    --text-muted: #94a3b8;
+    --accent: #a78bfa;
+    --accent-hover: #c4b5fd;
+    --accent-soft: rgba(167, 139, 250, 0.18);
+    --success: #34d399;
+    --success-soft: rgba(52, 211, 153, 0.16);
+    --danger: #fb7185;
+    --danger-soft: rgba(251, 113, 133, 0.16);
+    --warning: #fbbf24;
+    --warning-soft: rgba(251, 191, 36, 0.16);
+    --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 20px 44px -10px rgba(0, 0, 0, 0.65);
+    --code-bg: rgba(49, 46, 129, 0.65);
+    --code-text: #a5f3fc;
+    --tab-track: rgba(30, 27, 75, 0.85);
+    --tab-pill: linear-gradient(135deg, #8b5cf6, #06b6d4);
+    --tab-active-text: #ffffff;
+}
+
+* {
+    box-sizing: border-box;
+}
 
 body {
-    background-color: #f4f6f9;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--bg-page);
+    background-image: var(--bg-gradient);
+    background-attachment: fixed;
+    color: var(--text-primary);
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+    transition: background-color 0.35s ease, color 0.35s ease;
 }
 
 main {
     flex: 1;
 }
 
+/* ---------- Navbar ---------- */
+.app-navbar {
+    background: var(--bg-nav);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border-color);
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    transition: background 0.35s ease, border-color 0.35s ease;
+}
+
+.brand-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-primary) !important;
+    text-decoration: none;
+}
+
+.brand-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #8b5cf6, #ec4899 55%, #06b6d4);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(139, 92, 246, 0.4);
+}
+
+/* Vibrant Hue Accent Strip on Stat Cards */
+.stat-hue-1 { border-top: 3px solid #8b5cf6 !important; }
+.stat-hue-2 { border-top: 3px solid #06b6d4 !important; }
+.stat-hue-3 { border-top: 3px solid #ec4899 !important; }
+.stat-hue-4 { border-top: 3px solid #10b981 !important; }
+
+/* ---------- Status Pills ---------- */
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    border: 1px solid transparent;
+}
+
+.status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.pill-success {
+    background: var(--success-soft);
+    color: var(--success);
+    border-color: rgba(34, 197, 94, 0.25);
+}
+.pill-success .status-dot {
+    background: var(--success);
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
+}
+
+.pill-warning {
+    background: var(--warning-soft);
+    color: var(--warning);
+    border-color: rgba(217, 119, 6, 0.25);
+}
+.pill-warning .status-dot { background: var(--warning); }
+
+.pill-info {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: rgba(59, 130, 246, 0.25);
+}
+.pill-info .status-dot { background: var(--accent); }
+
+.pill-neutral {
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    border-color: var(--border-color);
+}
+.pill-neutral .status-dot { background: var(--text-muted); }
+
+/* ---------- Lucian Labs Day-Night Dark Mode Toggle ---------- */
+.day-night-toggle {
+    position: relative;
+    width: 64px;
+    height: 32px;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    cursor: pointer;
+    padding: 0;
+    overflow: hidden;
+    background: linear-gradient(135deg, #38bdf8 0%, #60a5fa 60%, #93c5fd 100%);
+    box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.18);
+    transition: background 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.15s ease;
+    flex-shrink: 0;
+}
+
+.day-night-toggle:active {
+    transform: scale(0.95);
+}
+
+[data-theme="dark"] .day-night-toggle {
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 65%, #312e81 100%);
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.65);
+}
+
+.day-night-toggle .toggle-orb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fef08a, #facc15 55%, #f59e0b 100%);
+    box-shadow: 0 0 10px rgba(250, 204, 21, 0.8), 0 2px 4px rgba(0, 0, 0, 0.2);
+    transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.45s ease, box-shadow 0.45s ease;
+    z-index: 2;
+}
+
+[data-theme="dark"] .day-night-toggle .toggle-orb {
+    transform: translateX(32px);
+    background: radial-gradient(circle at 35% 35%, #f8fafc, #e2e8f0 65%, #cbd5e1 100%);
+    box-shadow: 0 0 10px rgba(226, 232, 240, 0.65), inset -4px -2px 0 rgba(148, 163, 184, 0.45);
+}
+
+.day-night-toggle .cloud {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.92);
+    border-radius: 999px;
+    transition: transform 0.45s ease, opacity 0.35s ease;
+}
+.day-night-toggle .cloud-1 { width: 18px; height: 8px; right: 7px; bottom: 5px; }
+.day-night-toggle .cloud-2 { width: 12px; height: 12px; right: 14px; bottom: 7px; }
+.day-night-toggle .cloud-3 { width: 10px; height: 10px; right: 6px; bottom: 8px; }
+
+[data-theme="dark"] .day-night-toggle .cloud {
+    transform: translateY(16px);
+    opacity: 0;
+}
+
+.day-night-toggle .star {
+    position: absolute;
+    background: #fef9c3;
+    border-radius: 50%;
+    opacity: 0;
+    transform: scale(0);
+    transition: transform 0.4s ease, opacity 0.4s ease;
+}
+.day-night-toggle .star-1 { width: 3px; height: 3px; top: 7px; left: 10px; transition-delay: 0.06s; }
+.day-night-toggle .star-2 { width: 2px; height: 2px; top: 17px; left: 18px; transition-delay: 0.12s; }
+.day-night-toggle .star-3 { width: 2.5px; height: 2.5px; top: 10px; left: 24px; transition-delay: 0.18s; }
+
+[data-theme="dark"] .day-night-toggle .star {
+    opacity: 1;
+    transform: scale(1);
+}
+
+/* ---------- Glass Cards & Stat Cards ---------- */
+.ui-card {
+    background: var(--bg-surface);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.ui-card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--border-strong);
+}
+
+.ui-card-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border-color);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
 .login-card {
     max-width: 440px;
-    margin: 3rem auto;
-    border: none;
-    border-radius: 0.75rem;
+    margin: 2.75rem auto;
+    box-shadow: var(--shadow-md);
 }
 
-.card-clean {
-    border: none;
-    border-radius: 0.75rem;
+/* ---------- Lucian Labs Sliding Pill Tabs ---------- */
+.pill-tabs {
+    position: relative;
+    display: inline-flex;
+    background: var(--tab-track);
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    gap: 4px;
 }
 
-.dn-code {
-    font-size: 0.85rem;
+.pill-tab-indicator {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    height: calc(100% - 8px);
+    border-radius: 9px;
+    background: var(--tab-pill);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 0;
+}
+
+.pill-tab-btn {
+    position: relative;
+    z-index: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 0.48rem 1rem;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: color 0.2s ease;
+    white-space: nowrap;
+}
+
+.pill-tab-btn.active {
+    color: var(--tab-active-text);
+}
+
+.tab-panel {
+    display: none;
+    animation: fadeSlideUp 0.24s ease;
+}
+
+.tab-panel.active {
+    display: block;
+}
+
+@keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- Forms & Buttons ---------- */
+.form-label {
+    color: var(--text-secondary);
+    font-weight: 500;
+    font-size: 0.88rem;
+}
+
+.form-control {
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    border-radius: 10px;
+    padding: 0.62rem 0.88rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.form-control:focus {
+    background-color: var(--bg-surface-solid);
+    color: var(--text-primary);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3.5px var(--accent-soft);
+}
+
+.form-control::placeholder {
+    color: var(--text-muted);
+}
+
+.btn-primary-glow {
+    background: linear-gradient(135deg, #7c3aed, #2563eb 55%, #06b6d4);
+    border: none;
+    color: #fff;
+    border-radius: 10px;
+    font-weight: 600;
+    padding: 0.68rem 1rem;
+    box-shadow: 0 8px 20px -4px rgba(124, 58, 237, 0.48);
+    transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.btn-primary-glow:hover {
+    color: #fff;
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+    box-shadow: 0 12px 24px -4px rgba(124, 58, 237, 0.6);
+}
+
+.btn-ghost {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    border-radius: 9px;
+    font-size: 0.84rem;
+    font-weight: 500;
+    padding: 0.38rem 0.78rem;
+    text-decoration: none;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-ghost:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+/* ---------- Tables & Code ---------- */
+.table {
+    color: var(--text-primary);
+    --bs-table-bg: transparent;
+    --bs-table-hover-bg: var(--accent-soft);
+    --bs-table-border-color: var(--border-color);
+}
+
+.table thead th {
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.table tbody td {
+    padding: 0.85rem 1rem;
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--border-color);
+}
+
+code, .dn-code {
+    font-family: "JetBrains Mono", "Consolas", monospace;
+    font-size: 0.82rem;
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 0.16rem 0.42rem;
+    border-radius: 6px;
     word-break: break-all;
 }
 
 .role-badge-admin {
-    background-color: #dc3545;
+    background: var(--danger-soft);
+    color: var(--danger);
+    border: 1px solid rgba(220, 38, 38, 0.25);
+    font-weight: 600;
 }
 
 .role-badge-user {
-    background-color: #0d6efd;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid rgba(59, 130, 246, 0.25);
+    font-weight: 600;
 }
 
-.footer-note {
-    font-size: 0.85rem;
+.text-muted-ui {
+    color: var(--text-muted) !important;
+}
+
+.avatar-circle {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #2563eb, #06b6d4);
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.15rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.app-footer {
+    border-top: 1px solid var(--border-color);
+    background: var(--bg-nav);
+    color: var(--text-muted);
+    font-size: 0.84rem;
+}
+
+.quick-fill-btn {
+    border: 1px dashed var(--border-strong);
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+    border-radius: 9px;
+    padding: 0.4rem 0.7rem;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.quick-fill-btn:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
 }

@@ -1,57 +1,59 @@
 {% extends "base.html" %}
 
-{% block title %}User Dashboard | LDAP Auth Portal{% endblock %}
+{% block title %}User Dashboard | Secure School Login{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-    <div>
-        <h1 class="h3 fw-bold mb-1">User Dashboard</h1>
-        <p class="text-muted mb-0">
-            Thông tin tài khoản và phiên đăng nhập của bạn.
-        </p>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div class="d-flex align-items-center gap-3">
+        <div class="avatar-circle">{{ (user.username[:2] | upper) }}</div>
+        <div>
+            <h1 class="h3 fw-bold mb-0">{{ user.display_name }}</h1>
+            <p class="text-muted-ui small mb-0">Thông tin tài khoản và phiên đăng nhập của bạn.</p>
+        </div>
     </div>
-    <span class="badge {% if user.role == 'admin' %}role-badge-admin{% else %}role-badge-user{% endif %} fs-6 px-3 py-2">
+    <span class="badge {% if user.role == 'admin' %}role-badge-admin{% else %}role-badge-user{% endif %} fs-6 px-3 py-2 rounded-pill">
         Quyền: {{ user.role | upper }}
     </span>
 </div>
 
 <div class="row g-4">
     <div class="col-lg-8">
-        <div class="card card-clean shadow-sm">
-            <div class="card-header bg-white fw-semibold py-3">
-                Hồ sơ người dùng
+        <div class="ui-card overflow-hidden">
+            <div class="ui-card-header">
+                <span>Hồ sơ người dùng LDAP</span>
+                <span class="status-pill pill-success">
+                    <span class="status-dot"></span>
+                    Đã xác thực
+                </span>
             </div>
-            <div class="card-body">
-                <dl class="row mb-0">
-                    <dt class="col-sm-4 text-muted">Tên đăng nhập</dt>
+            <div class="p-4">
+                <dl class="row mb-0 gy-3">
+                    <dt class="col-sm-4 text-muted-ui">Tên đăng nhập</dt>
                     <dd class="col-sm-8 fw-semibold">{{ user.username }}</dd>
 
-                    <dt class="col-sm-4 text-muted">Tên hiển thị</dt>
+                    <dt class="col-sm-4 text-muted-ui">Tên hiển thị</dt>
                     <dd class="col-sm-8">{{ user.display_name }}</dd>
 
-                    <dt class="col-sm-4 text-muted">Email</dt>
+                    <dt class="col-sm-4 text-muted-ui">Email</dt>
                     <dd class="col-sm-8">{{ user.email or 'Chưa cập nhật' }}</dd>
 
-                    <dt class="col-sm-4 text-muted">Distinguished Name (DN)</dt>
-                    <dd class="col-sm-8"><code class="dn-code">{{ user.dn }}</code></dd>
-
-                    <dt class="col-sm-4 text-muted">Vai trò hệ thống</dt>
+                    <dt class="col-sm-4 text-muted-ui">Vai trò hệ thống</dt>
                     <dd class="col-sm-8">
-                        <span class="badge {% if user.role == 'admin' %}role-badge-admin{% else %}role-badge-user{% endif %}">
+                        <span class="badge {% if user.role == 'admin' %}role-badge-admin{% else %}role-badge-user{% endif %} rounded-pill px-2">
                             {{ user.role | upper }}
                         </span>
                     </dd>
 
-                    <dt class="col-sm-4 text-muted">Nhóm LDAP tham gia</dt>
+                    <dt class="col-sm-4 text-muted-ui">Nhóm tham gia</dt>
                     <dd class="col-sm-8 mb-0">
                         {% if user.groups %}
-                        <ul class="list-unstyled mb-0">
+                        <div class="d-flex flex-wrap gap-1">
                             {% for grp in user.groups %}
-                            <li><code class="dn-code">{{ grp }}</code></li>
+                            <span class="status-pill pill-info">{{ grp.split(',')[0].replace('cn=', '') }}</span>
                             {% endfor %}
-                        </ul>
+                        </div>
                         {% else %}
-                        <span class="text-muted">Không thuộc nhóm nào</span>
+                        <span class="text-muted-ui">Không thuộc nhóm nào</span>
                         {% endif %}
                     </dd>
                 </dl>
@@ -60,15 +62,15 @@
     </div>
 
     <div class="col-lg-4">
-        <div class="card card-clean shadow-sm">
-            <div class="card-header bg-white fw-semibold py-3">
-                Kiểm tra phân quyền (RBAC)
+        <div class="ui-card ui-card-hover overflow-hidden">
+            <div class="ui-card-header">
+                <span>Kiểm tra phân quyền (RBAC)</span>
             </div>
-            <div class="card-body">
-                <p class="small text-muted">
+            <div class="p-4">
+                <p class="small text-muted-ui mb-3">
                     Trang quản trị <code>/admin</code> chỉ cho phép tài khoản thuộc nhóm Admin truy cập.
                 </p>
-                <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-primary w-100">
+                <a href="{{ url_for('admin_dashboard') }}" class="btn btn-primary-glow w-100">
                     {% if user.role == 'admin' %}
                         Mở trang Admin Dashboard
                     {% else %}
@@ -79,4 +81,19 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const copyBtn = document.getElementById("copyDnBtn");
+    const dnText = document.getElementById("userDnText");
+    if (copyBtn && dnText) {
+        copyBtn.addEventListener("click", function () {
+            navigator.clipboard.writeText(dnText.textContent.trim()).then(function () {
+                copyBtn.textContent = "Đã chép ✓";
+                setTimeout(() => { copyBtn.textContent = "Copy"; }, 1600);
+            });
+        });
+    }
+</script>
 {% endblock %}

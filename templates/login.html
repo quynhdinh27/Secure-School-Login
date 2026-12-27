@@ -1,18 +1,24 @@
 {% extends "base.html" %}
 
-{% block title %}Đăng nhập | LDAP Auth Portal{% endblock %}
+{% block title %}Đăng nhập | Secure School Login{% endblock %}
 
 {% block content %}
-<div class="card shadow-sm login-card">
-    <div class="card-body p-4">
+<div class="ui-card login-card">
+    <div class="p-4 p-sm-5">
         <div class="text-center mb-4">
-            <h1 class="h4 fw-bold mb-1">Đăng nhập hệ thống</h1>
-            <p class="text-muted small mb-0">
-                Xác thực qua
+            <div class="brand-icon mx-auto mb-3" style="width: 48px; height: 48px; border-radius: 14px;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+            </div>
+            <h1 class="h4 fw-bold mb-1">Đăng nhập cổng trường học</h1>
+            <p class="text-muted-ui small mb-0">
+                Xác thực tập trung qua
                 {% if auth_mode == 'mock' %}
                     <strong>Chế độ Mock (giả lập)</strong>
                 {% else %}
-                    <strong>OpenLDAP Server</strong>
+                    <strong>OpenLDAP Server ({{ ldap_tls_mode }})</strong>
                 {% endif %}
             </p>
         </div>
@@ -23,7 +29,7 @@
             {% endif %}
 
             <div class="mb-3">
-                <label for="username" class="form-label">Tài khoản</label>
+                <label for="username" class="form-label">Tài khoản (UID)</label>
                 <input
                     type="text"
                     class="form-control"
@@ -37,33 +43,66 @@
                 >
             </div>
 
-            <div class="mb-3">
+            <div class="mb-4">
                 <label for="password" class="form-label">Mật khẩu</label>
-                <input
-                    type="password"
-                    class="form-control"
-                    id="password"
-                    name="password"
-                    placeholder="Nhập mật khẩu"
-                    autocomplete="current-password"
-                    required
-                >
+                <div class="position-relative">
+                    <input
+                        type="password"
+                        class="form-control pe-5"
+                        id="password"
+                        name="password"
+                        placeholder="Nhập mật khẩu"
+                        autocomplete="current-password"
+                        required
+                    >
+                    <button
+                        type="button"
+                        id="togglePassword"
+                        class="btn btn-sm position-absolute top-50 end-0 translate-middle-y me-2 text-muted-ui border-0 bg-transparent"
+                        aria-label="Hiện hoặc ẩn mật khẩu"
+                        title="Hiện / Ẩn mật khẩu"
+                    >
+                        👁
+                    </button>
+                </div>
             </div>
 
-            <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
-                Đăng nhập
+            <button type="submit" class="btn btn-primary-glow w-100">
+                Đăng nhập an toàn
             </button>
         </form>
 
         {% if auth_mode == 'mock' %}
-        <div class="alert alert-light border mt-4 mb-0 small">
-            <div class="fw-semibold mb-1">Tài khoản thử nghiệm (AUTH_MODE=mock):</div>
-            <ul class="mb-0 ps-3">
-                <li><strong>Admin:</strong> <code>admin</code> / <code>admin123</code></li>
-                <li><strong>User:</strong> <code>user</code> / <code>user123</code></li>
-            </ul>
+        <div class="mt-4 pt-3 border-top" style="border-color: var(--border-color) !important;">
+            <div class="small text-muted-ui mb-2">Điền nhanh tài khoản thử nghiệm (Mock):</div>
+            <div class="d-flex gap-2 flex-wrap">
+                <button type="button" class="quick-fill-btn flex-fill" onclick="fillDemo('admin', 'admin123')">
+                    <strong>Admin</strong> (<code>admin</code>)
+                </button>
+                <button type="button" class="quick-fill-btn flex-fill" onclick="fillDemo('user', 'user123')">
+                    <strong>User</strong> (<code>user</code>)
+                </button>
+            </div>
         </div>
         {% endif %}
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const pwInput = document.getElementById("password");
+    const pwBtn = document.getElementById("togglePassword");
+    if (pwBtn && pwInput) {
+        pwBtn.addEventListener("click", function () {
+            const isHidden = pwInput.type === "password";
+            pwInput.type = isHidden ? "text" : "password";
+            pwBtn.textContent = isHidden ? "🙈" : "👁";
+        });
+    }
+    function fillDemo(u, p) {
+        document.getElementById("username").value = u;
+        document.getElementById("password").value = p;
+    }
+</script>
 {% endblock %}
