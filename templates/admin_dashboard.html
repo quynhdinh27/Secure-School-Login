@@ -1,181 +1,253 @@
 {% extends "base.html" %}
 
-{% block title %}Admin Dashboard | LDAP Auth Portal{% endblock %}
+{% block title %}Admin Dashboard | Secure School Login{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
     <div>
         <h1 class="h3 fw-bold mb-1">Admin Dashboard</h1>
-        <p class="text-muted mb-0">
-            Khu vực quản trị dành riêng cho thành viên nhóm Admin.
+        <p class="text-muted-ui mb-0">
+            Quản lý tài khoản, nhóm quyền và trạng thái mã hóa OpenLDAP TLS.
         </p>
     </div>
-    <span class="badge role-badge-admin fs-6 px-3 py-2">Quyền: ADMIN</span>
+    <span class="badge role-badge-admin fs-6 px-3 py-2 rounded-pill">Quyền: ADMIN</span>
 </div>
 
 <!-- Thẻ thống kê nhanh -->
 <div class="row g-3 mb-4">
-    <div class="col-md-3">
-        <div class="card card-clean shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-muted small">Chế độ xác thực</div>
-                <div class="h5 fw-bold mt-1 mb-0">{{ ldap_summary.auth_mode | upper }}</div>
-            </div>
+    <div class="col-6 col-lg-3">
+        <div class="ui-card ui-card-hover stat-hue-1 p-3 h-100">
+            <div class="text-muted-ui small">Chế độ xác thực</div>
+            <div class="h5 fw-bold mt-1 mb-0">{{ ldap_summary.auth_mode | upper }}</div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card card-clean shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-muted small">LDAP Server</div>
-                <div class="h6 fw-bold mt-1 mb-0">{{ ldap_summary.host }}:{{ ldap_summary.port }}</div>
-            </div>
+    <div class="col-6 col-lg-3">
+        <div class="ui-card ui-card-hover stat-hue-2 p-3 h-100">
+            <div class="text-muted-ui small">Máy chủ LDAP</div>
+            <div class="h6 fw-bold mt-2 mb-0"><code>{{ ldap_summary.host }}:{{ ldap_summary.port }}</code></div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card card-clean shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-muted small">Tổng số Users</div>
-                <div class="h5 fw-bold mt-1 mb-0">{{ users | length }}</div>
-            </div>
+    <div class="col-6 col-lg-3">
+        <div class="ui-card ui-card-hover stat-hue-3 p-3 h-100">
+            <div class="text-muted-ui small">Tổng số Users</div>
+            <div class="h4 fw-bold mt-1 mb-0">{{ users | length }}</div>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card card-clean shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-muted small">Tổng số Groups</div>
-                <div class="h5 fw-bold mt-1 mb-0">{{ groups | length }}</div>
-            </div>
+    <div class="col-6 col-lg-3">
+        <div class="ui-card ui-card-hover stat-hue-4 p-3 h-100">
+            <div class="text-muted-ui small">Tổng số Groups</div>
+            <div class="h4 fw-bold mt-1 mb-0">{{ groups | length }}</div>
         </div>
     </div>
 </div>
 
 {% if directory_error %}
-<div class="alert alert-warning" role="alert">
+<div class="alert alert-warning rounded-4 border-0 shadow-sm mb-4" role="alert">
     <strong>Lưu ý thư mục LDAP:</strong> {{ directory_error }}
 </div>
 {% endif %}
 
-<!-- Danh sách người dùng -->
-<div class="card card-clean shadow-sm mb-4">
-    <div class="card-header bg-white fw-semibold py-3">
-        Danh sách tài khoản (Users)
+<!-- Lucian Labs-inspired Sliding Pill Tabs -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+    <div class="pill-tabs" id="adminTabs" role="tablist">
+        <div class="pill-tab-indicator" id="tabIndicator"></div>
+        <button type="button" class="pill-tab-btn active" data-target="panel-users" role="tab">
+            Tài khoản ({{ users | length }})
+        </button>
+        <button type="button" class="pill-tab-btn" data-target="panel-groups" role="tab">
+            Nhóm quyền ({{ groups | length }})
+        </button>
+        <button type="button" class="pill-tab-btn" data-target="panel-config" role="tab">
+            Cấu hình LDAP &amp; TLS
+        </button>
     </div>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>Username</th>
-                    <th>Tên hiển thị</th>
-                    <th>Email</th>
-                    <th>Distinguished Name (DN)</th>
-                    <th>Vai trò</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for u in users %}
-                <tr>
-                    <td class="fw-semibold">{{ u.username }}</td>
-                    <td>{{ u.display_name }}</td>
-                    <td>{{ u.email or '—' }}</td>
-                    <td><code class="dn-code">{{ u.dn }}</code></td>
-                    <td>
-                        <span class="badge {% if u.role == 'admin' %}role-badge-admin{% else %}role-badge-user{% endif %}">
-                            {{ u.role | upper }}
-                        </span>
-                    </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="5" class="text-center text-muted py-3">
-                        Không có dữ liệu người dùng.
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+
+    <div style="min-width: 220px;">
+        <input
+            type="search"
+            id="userSearchInput"
+            class="form-control form-control-sm"
+            placeholder="Tìm nhanh username / email..."
+        >
     </div>
 </div>
 
-<!-- Danh sách nhóm -->
-<div class="card card-clean shadow-sm mb-4">
-    <div class="card-header bg-white fw-semibold py-3">
-        Danh sách nhóm (Groups)
-    </div>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>Tên nhóm (CN)</th>
-                    <th>Group DN</th>
-                    <th>Kiểu nhóm</th>
-                    <th>Thành viên</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for g in groups %}
-                <tr>
-                    <td class="fw-semibold">{{ g.cn }}</td>
-                    <td><code class="dn-code">{{ g.dn }}</code></td>
-                    <td><span class="badge bg-secondary">{{ g.type }}</span></td>
-                    <td>
-                        {% if g.members %}
-                        <ul class="list-unstyled mb-0 small">
-                            {% for member in g.members %}
-                            <li><code class="dn-code">{{ member }}</code></li>
-                            {% endfor %}
-                        </ul>
-                        {% else %}
-                        <span class="text-muted small">Chưa có thành viên</span>
-                        {% endif %}
-                    </td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="4" class="text-center text-muted py-3">
-                        Không có dữ liệu nhóm.
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+<!-- Tab 1: Danh sách Users -->
+<div id="panel-users" class="tab-panel active">
+    <div class="ui-card overflow-hidden">
+        <div class="ui-card-header">
+            <span>Danh sách tài khoản (Users)</span>
+            <span class="small text-muted-ui">{{ users | length }} bản ghi</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="usersTable">
+                <thead>
+                    <tr>
+                        <th>Tài khoản</th>
+                        <th>Tên hiển thị</th>
+                        <th>Email</th>
+                        <th>Vai trò</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr>
+                        <td class="fw-semibold">{{ u.username }}</td>
+                        <td>{{ u.display_name }}</td>
+                        <td>{{ u.email or '—' }}</td>
+                        <td>
+                            <span class="badge {% if u.role == 'admin' %}role-badge-admin{% else %}role-badge-user{% endif %} rounded-pill px-2">
+                                {{ u.role | upper }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="text-center text-muted-ui py-4">
+                            Không có dữ liệu người dùng.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 
-<!-- Thông tin cấu hình LDAP hiện tại -->
-<div class="card card-clean shadow-sm">
-    <div class="card-header bg-white fw-semibold py-3">
-        Thông số cấu hình LDAP hiện tại (chỉ đọc)
-    </div>
-    <div class="card-body">
-        <dl class="row mb-0 small">
-            <dt class="col-sm-3 text-muted">Base DN</dt>
-            <dd class="col-sm-9"><code>{{ ldap_summary.base_dn }}</code></dd>
-
-            <dt class="col-sm-3 text-muted">User OU</dt>
-            <dd class="col-sm-9"><code>{{ ldap_summary.user_ou }}</code></dd>
-
-            <dt class="col-sm-3 text-muted">Group OU</dt>
-            <dd class="col-sm-9"><code>{{ ldap_summary.group_ou }}</code></dd>
-
-            <dt class="col-sm-3 text-muted">Admin Group DN</dt>
-            <dd class="col-sm-9"><code>{{ ldap_summary.admin_group_dn }}</code></dd>
-
-            <dt class="col-sm-3 text-muted">Login Attr / Group Type</dt>
-            <dd class="col-sm-9">
-                <code>{{ ldap_summary.login_attr }}</code> /
-                <code>{{ ldap_summary.group_type }}</code>
-            </dd>
-
-            <dt class="col-sm-3 text-muted">Bước 1 Search Bind</dt>
-            <dd class="col-sm-9">{{ ldap_summary.bind_mode }}</dd>
-
-            <dt class="col-sm-3 text-muted">Chế độ TLS</dt>
-            <dd class="col-sm-9 mb-0">
-                <code>{{ ldap_summary.tls_mode }}</code>
-                (CA: <code>{{ ldap_summary.tls_ca_cert }}</code>,
-                Validate: <code>{{ 'true' if ldap_summary.tls_validate else 'false' }}</code>)
-            </dd>
-        </dl>
+<!-- Tab 2: Danh sách Groups -->
+<div id="panel-groups" class="tab-panel">
+    <div class="ui-card overflow-hidden">
+        <div class="ui-card-header">
+            <span>Danh sách nhóm (Groups)</span>
+            <span class="small text-muted-ui">{{ groups | length }} nhóm</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Tên nhóm</th>
+                        <th>Kiểu nhóm</th>
+                        <th>Thành viên</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for g in groups %}
+                    <tr>
+                        <td class="fw-semibold">{{ g.cn }}</td>
+                        <td><span class="status-pill pill-info">{{ g.type }}</span></td>
+                        <td>
+                            {% if g.members %}
+                            <div class="d-flex flex-wrap gap-1">
+                                {% for member in g.members %}
+                                <span class="status-pill pill-neutral">
+                                    {{ member.split(',')[0].replace('uid=', '') }}
+                                </span>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            <span class="text-muted-ui small">Chưa có thành viên</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" class="text-center text-muted-ui py-4">
+                            Không có dữ liệu nhóm.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
+
+<!-- Tab 3: Cấu hình LDAP & TLS -->
+<div id="panel-config" class="tab-panel">
+    <div class="ui-card overflow-hidden">
+        <div class="ui-card-header">
+            <span>Thông số cấu hình LDAP &amp; TLS hiện tại (chỉ đọc)</span>
+            <span class="status-pill {% if ldap_summary.tls_mode == 'LDAPS' %}pill-success{% elif ldap_summary.tls_mode == 'STARTTLS' %}pill-info{% else %}pill-neutral{% endif %}">
+                <span class="status-dot"></span>
+                {{ ldap_summary.tls_mode }}
+            </span>
+        </div>
+        <div class="p-4">
+            <dl class="row mb-0 small gy-2">
+                <dt class="col-sm-3 text-muted-ui">Base DN</dt>
+                <dd class="col-sm-9"><code>{{ ldap_summary.base_dn }}</code></dd>
+
+                <dt class="col-sm-3 text-muted-ui">User OU</dt>
+                <dd class="col-sm-9"><code>{{ ldap_summary.user_ou }}</code></dd>
+
+                <dt class="col-sm-3 text-muted-ui">Group OU</dt>
+                <dd class="col-sm-9"><code>{{ ldap_summary.group_ou }}</code></dd>
+
+                <dt class="col-sm-3 text-muted-ui">Admin Group DN</dt>
+                <dd class="col-sm-9"><code>{{ ldap_summary.admin_group_dn }}</code></dd>
+
+                <dt class="col-sm-3 text-muted-ui">Login Attr / Group Type</dt>
+                <dd class="col-sm-9">
+                    <code>{{ ldap_summary.login_attr }}</code> /
+                    <code>{{ ldap_summary.group_type }}</code>
+                </dd>
+
+                <dt class="col-sm-3 text-muted-ui">Bước 1 Search Bind</dt>
+                <dd class="col-sm-9">{{ ldap_summary.bind_mode }}</dd>
+
+                <dt class="col-sm-3 text-muted-ui">Chế độ TLS</dt>
+                <dd class="col-sm-9 mb-0">
+                    <code>{{ ldap_summary.tls_mode }}</code>
+                    (CA: <code>{{ ldap_summary.tls_ca_cert }}</code>,
+                    Validate: <code>{{ 'true' if ldap_summary.tls_validate else 'false' }}</code>)
+                </dd>
+            </dl>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        const tabsContainer = document.getElementById("adminTabs");
+        const indicator = document.getElementById("tabIndicator");
+        const buttons = tabsContainer.querySelectorAll(".pill-tab-btn");
+        const panels = document.querySelectorAll(".tab-panel");
+
+        function moveIndicator(activeBtn) {
+            indicator.style.width = activeBtn.offsetWidth + "px";
+            indicator.style.transform = "translateX(" + (activeBtn.offsetLeft - 4) + "px)";
+        }
+
+        buttons.forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                buttons.forEach(b => b.classList.remove("active"));
+                panels.forEach(p => p.classList.remove("active"));
+                btn.classList.add("active");
+                const target = document.getElementById(btn.dataset.target);
+                if (target) target.classList.add("active");
+                moveIndicator(btn);
+            });
+        });
+
+        window.addEventListener("resize", function () {
+            const active = tabsContainer.querySelector(".pill-tab-btn.active");
+            if (active) moveIndicator(active);
+        });
+        moveIndicator(buttons[0]);
+
+        // Live search filter for Users table
+        const searchInput = document.getElementById("userSearchInput");
+        const tableRows = document.querySelectorAll("#usersTable tbody tr");
+        if (searchInput) {
+            searchInput.addEventListener("input", function () {
+                const q = searchInput.value.trim().toLowerCase();
+                tableRows.forEach(function (row) {
+                    row.style.display = row.textContent.toLowerCase().includes(q) ? "" : "none";
+                });
+            });
+        }
+    })();
+</script>
 {% endblock %}
